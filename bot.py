@@ -143,8 +143,15 @@ class ChaosBot(commands.Bot):
 
         # Sync slash commands with Discord
         print("Синхронизация команд...")
-        await self.tree.sync()
-        print("Команды успешно синхронизированы!")
+        dev_guild_id = os.getenv("DEV_GUILD_ID")
+        if dev_guild_id:
+            guild = discord.Object(id=int(dev_guild_id))
+            self.tree.copy_global_to(guild=guild)
+            await self.tree.sync(guild=guild)
+            print(f"Команды синхронизированы с dev-гильдией {dev_guild_id} (мгновенно)!")
+        else:
+            await self.tree.sync()
+            print("Команды успешно синхронизированы!")
 
     async def on_ready(self):
         print("==================================================")
@@ -218,6 +225,9 @@ def run_bot(token: str, require_members: bool):
             description=f"Нажми на кнопку ниже, чтобы получить или убрать роль **{role_name}**.",
             color=discord.Color.dark_red()
         )
+        if interaction.channel is None:
+            await interaction.followup.send("Не удалось определить канал!", ephemeral=True)
+            return
         await interaction.channel.send(embed=embed, view=RoleView(role_name))
         await interaction.followup.send("✅ Кнопка успешно создана в этом канале!", ephemeral=True)
 
